@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chemistry Quiz</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<style>
+:root{
+  --bg:#eef1f8;--paper:#fff;--ink:#15203b;--muted:#5a6585;--line:#cfd6e6;
+  --mark:#ffd23f;--ok:#14804a;--okbg:#dff5e8;--bad:#c42b3a;--badbg:#fde3e6;--sel:#dfe6fb;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1526;--paper:#182038;--ink:#eef1fb;--muted:#a2acc9;--line:#2c3658;
+    --ok:#4fd18b;--okbg:#12392a;--bad:#ff7b87;--badbg:#45202a;--sel:#26335e;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1526;--paper:#182038;--ink:#eef1fb;--muted:#a2acc9;--line:#2c3658;
+  --ok:#4fd18b;--okbg:#12392a;--bad:#ff7b87;--badbg:#45202a;--sel:#26335e;color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:680px;margin:0 auto;padding:40px 18px 0}
+h1{font-size:clamp(2rem,6vw,2.8rem);line-height:1.1;font-weight:800;margin:0 0 8px;letter-spacing:-.02em}
+.lead{margin:0 0 28px;color:var(--muted)}
+
+.quiz{counter-reset:score answered qn}
+.q{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px 20px 12px;margin:0 0 16px;min-width:0}
+.q h2{font-size:1.15rem;line-height:1.35;font-weight:600;margin:0 0 14px}
+.q h2::before{counter-increment:qn;content:"Question " counter(qn);display:block;font-size:.85rem;font-weight:400;color:var(--muted);margin-bottom:2px}
+.q:has(input:checked){counter-increment:answered}
+.opt:has(input.ok:checked){counter-increment:score}
+
+.opts{counter-reset:o}
+.opt{position:relative;margin:0 0 8px}
+.opt input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;pointer-events:none}
+.opt label{display:flex;align-items:center;gap:12px;padding:11px 14px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer}
+.opt label::before{counter-increment:o;content:counter(o,upper-alpha);flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:.85rem;font-weight:600}
+.opt label:hover{border-color:var(--ink)}
+.opt input:checked + label{background:var(--sel);border-color:var(--ink)}
+.opt input:checked + label::before{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.opt input:focus-visible + label{outline:3px solid var(--mark);outline-offset:2px}
+
+.skip{display:none;margin:4px 0 8px;font-size:.9rem;color:var(--bad);font-weight:600}
+
+/* After "Check my score" */
+.quiz:has(#submit:checked) .opt{pointer-events:none}
+.quiz:has(#submit:checked) .opt input.ok + label{background:var(--okbg);border-color:var(--ok)}
+.quiz:has(#submit:checked) .opt input.ok + label::after{content:"Correct answer";margin-left:auto;font-size:.82rem;font-weight:600;color:var(--ok)}
+.quiz:has(#submit:checked) .opt input:checked:not(.ok) + label{background:var(--badbg);border-color:var(--bad)}
+.quiz:has(#submit:checked) .opt input:checked:not(.ok) + label::after{content:"Your answer";margin-left:auto;font-size:.82rem;font-weight:600;color:var(--bad)}
+.quiz:has(#submit:checked) .q:not(:has(input:checked)) .skip{display:block}
+
+#submit{position:absolute;opacity:0;width:1px;height:1px}
+
+.results{display:none;text-align:center;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:28px 20px;margin:0 0 16px}
+#submit:checked ~ .results{display:block}
+.results h2{margin:0;font-size:1rem;font-weight:600;color:var(--muted)}
+.score{display:inline-block;margin:8px 0 6px;font-size:4.5rem;line-height:1.1;font-weight:800;color:#15203b;padding:0 .15em;background:linear-gradient(transparent 55%,var(--mark) 55%)}
+.score::after{content:counter(score) " / 30"}
+.m{display:none;margin:0}
+#submit:checked ~ .results .m-mid{display:block}
+.quiz:not(:has(.q:not(:has(input.ok:checked)))) #submit:checked ~ .results .m-perfect{display:block}
+.quiz:not(:has(.q:not(:has(input.ok:checked)))) #submit:checked ~ .results .m-mid{display:none}
+.quiz:not(:has(input.ok:checked)) #submit:checked ~ .results .m-zero{display:block}
+.quiz:not(:has(input.ok:checked)) #submit:checked ~ .results .m-mid{display:none}
+
+.bar{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--paper);border-top:1px solid var(--line);margin:24px -18px 0;padding:12px 18px calc(12px + env(safe-area-inset-bottom,0px))}
+.prog::after{content:counter(answered) " of 30 answered";font-size:.95rem;color:var(--muted)}
+#submit:checked ~ .bar .prog,#submit:checked ~ .bar .go{display:none}
+.btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:11px 20px;cursor:pointer;background:var(--ink);color:var(--paper)}
+.btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:hover{opacity:.9}
+#submit:focus-visible ~ .bar .go,.btn:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+.fs,.view{display:none}.view{text-decoration:none}
+#submit:checked ~ .bar .fs{display:inline}#submit:checked ~ .bar .view{display:inline-block}
+.fs::after{content:"Score: " counter(score) " / 30";font-weight:800}
+.bar .end{margin-left:auto}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Chemistry quiz</h1>
+  <p class="lead">Pick one answer for each of the 30 questions, then check your score.</p>
+
+  <form class="quiz">
+
+    <fieldset class="q" style="border:1px solid var(--line)"><h2>What is the atomic number of carbon?</h2><div class="opts"><div class="opt"><input class=ok type="radio" name="q1" id="q1a"><label for="q1a">6</label></div><div class="opt"><input type="radio" name="q1" id="q1b"><label for="q1b">4</label></div><div class="opt"><input type="radio" name="q1" id="q1c"><label for="q1c">8</label></div><div class="opt"><input type="radio" name="q1" id="q1d"><label for="q1d">12</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>Which element has the symbol Na?</h2><div class="opts"><div class="opt"><input type="radio" name="q2" id="q2a"><label for="q2a">Nitrogen</label></div><div class="opt"><input type="radio" name="q2" id="q2b"><label for="q2b">Neon</label></div><div class="opt"><input type="radio" name="q2" id="q2c"><label for="q2c">Nickel</label></div><div class="opt"><input class=ok type="radio" name="q2" id="q2d"><label for="q2d">Sodium</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>What is the pH of pure water at 25 °C?</h2><div class="opts"><div class="opt"><input type="radio" name="q3" id="q3a"><label for="q3a">0</label></div><div class="opt"><input type="radio" name="q3" id="q3b"><label for="q3b">5</label></div><div class="opt"><input class=ok type="radio" name="q3" id="q3c"><label for="q3c">7</label></div><div class="opt"><input type="radio" name="q3" id="q3d"><label for="q3d">14</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>Which gas is most abundant in Earth’s atmosphere?</h2><div class="opts"><div class="opt"><input type="radio" name="q4" id="q4a"><label for="q4a">Oxygen</label></div><div class="opt"><input class=ok type="radio" name="q4" id="q4b"><label for="q4b">Nitrogen</label></div><div class="opt"><input type="radio" name="q4" id="q4c"><label for="q4c">Carbon dioxide</label></div><div class="opt"><input type="radio" name="q4" id="q4d"><label for="q4d">Argon</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>Which type of bond involves sharing electron pairs?</h2><div class="opts"><div class="opt"><input class=ok type="radio" name="q5" id="q5a"><label for="q5a">Covalent bond</label></div><div class="opt"><input type="radio" name="q5" id="q5b"><label for="q5b">Ionic bond</label></div><div class="opt"><input type="radio" name="q5" id="q5c"><label for="q5c">Hydrogen bond</label></div><div class="opt"><input type="radio" name="q5" id="q5d"><label for="q5d">Metallic bond</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>Which particle carries a negative charge?</h2><div class="opts"><div class="opt"><input type="radio" name="q6" id="q6a"><label for="q6a">Proton</label></div><div class="opt"><input type="radio" name="q6" id="q6b"><label for="q6b">Neutron</label></div><div class="opt"><input type="radio" name="q6" id="q6c"><label for="q6c">Nucleus</label></div><div class="opt"><input class=ok type="radio" name="q6" id="q6d"><label for="q6d">Electron</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>What is the chemical formula of table salt?</h2><div class="opts"><div class="opt"><input type="radio" name="q7" id="q7a"><label for="q7a">KCl</label></div><div class="opt"><input type="radio" name="q7" id="q7b"><label for="q7b">NaOH</label></div><div class="opt"><input class=ok type="radio" name="q7" id="q7c"><label for="q7c">NaCl</label></div><div class="opt"><input type="radio" name="q7" id="q7d"><label for="q7d">CaCl₂</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>Which noble gas is used to fill balloons because it is light and unreactive?</h2><div class="opts"><div class="opt"><input type="radio" name="q8" id="q8a"><label for="q8a">Neon</label></div><div class="opt"><input class=ok type="radio" name="q8" id="q8b"><label for="q8b">Helium</label></div><div class="opt"><input type="radio" name="q8" id="q8c"><label for="q8c">Argon</label></div><div class="opt"><input type="radio" name="q8" id="q8d"><label for="q8d">Krypton</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>What is Avogadro’s number, approximately?</h2><div class="opts"><div class="opt"><input class=ok type="radio" name="q9" id="q9a"><label for="q9a">6.022 × 10²³</label></div><div class="opt"><input type="radio" name="q9" id="q9b"><label for="q9b">6.022 × 10³²</label></div><div class="opt"><input type="radio" name="q9" id="q9c"><label for="q9c">3.14 × 10²³</label></div><div class="opt"><input type="radio" name="q9" id="q9d"><label for="q9d">9.81 × 10²³</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>Which of these is an alkali metal?</h2><div class="opts"><div class="opt"><input type="radio" name="q10" id="q10a"><label for="q10a">Calcium</label></div><div class="opt"><input type="radio" name="q10" id="q10b"><label for="q10b">Aluminium</label></div><div class="opt"><input type="radio" name="q10" id="q10c"><label for="q10c">Magnesium</label></div><div class="opt"><input class=ok type="radio" name="q10" id="q10d"><label for="q10d">Potassium</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>Which element is the most electronegative?</h2><div class="opts"><div class="opt"><input type="radio" name="q11" id="q11a"><label for="q11a">Oxygen</label></div><div class="opt"><input type="radio" name="q11" id="q11b"><label for="q11b">Chlorine</label></div><div class="opt"><input class=ok type="radio" name="q11" id="q11c"><label for="q11c">Fluorine</label></div><div class="opt"><input type="radio" name="q11" id="q11d"><label for="q11d">Nitrogen</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>What does a catalyst do in a reaction?</h2><div class="opts"><div class="opt"><input type="radio" name="q12" id="q12a"><label for="q12a">Slows it down</label></div><div class="opt"><input class=ok type="radio" name="q12" id="q12b"><label for="q12b">Speeds it up without being used up</label></div><div class="opt"><input type="radio" name="q12" id="q12c"><label for="q12c">Is permanently consumed</label></div><div class="opt"><input type="radio" name="q12" id="q12d"><label for="q12d">Changes the final products</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>Which acid is found in the human stomach?</h2><div class="opts"><div class="opt"><input class=ok type="radio" name="q13" id="q13a"><label for="q13a">Hydrochloric acid</label></div><div class="opt"><input type="radio" name="q13" id="q13b"><label for="q13b">Sulfuric acid</label></div><div class="opt"><input type="radio" name="q13" id="q13c"><label for="q13c">Nitric acid</label></div><div class="opt"><input type="radio" name="q13" id="q13d"><label for="q13d">Acetic acid</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>What is the chemical formula of methane?</h2><div class="opts"><div class="opt"><input type="radio" name="q14" id="q14a"><label for="q14a">C₂H₆</label></div><div class="opt"><input type="radio" name="q14" id="q14b"><label for="q14b">CO₂</label></div><div class="opt"><input type="radio" name="q14" id="q14c"><label for="q14c">C₂H₄</label></div><div class="opt"><input class=ok type="radio" name="q14" id="q14d"><label for="q14d">CH₄</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>Elements in the same group of the periodic table have the same number of…</h2><div class="opts"><div class="opt"><input type="radio" name="q15" id="q15a"><label for="q15a">Protons</label></div><div class="opt"><input type="radio" name="q15" id="q15b"><label for="q15b">Neutrons</label></div><div class="opt"><input class=ok type="radio" name="q15" id="q15c"><label for="q15c">Valence electrons</label></div><div class="opt"><input type="radio" name="q15" id="q15d"><label for="q15d">Electron shells</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>What is the SI unit for amount of substance?</h2><div class="opts"><div class="opt"><input type="radio" name="q16" id="q16a"><label for="q16a">Gram</label></div><div class="opt"><input class=ok type="radio" name="q16" id="q16b"><label for="q16b">Mole</label></div><div class="opt"><input type="radio" name="q16" id="q16c"><label for="q16c">Kelvin</label></div><div class="opt"><input type="radio" name="q16" id="q16d"><label for="q16d">Litre</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>Which gas is produced when zinc reacts with dilute hydrochloric acid?</h2><div class="opts"><div class="opt"><input class=ok type="radio" name="q17" id="q17a"><label for="q17a">Hydrogen</label></div><div class="opt"><input type="radio" name="q17" id="q17b"><label for="q17b">Oxygen</label></div><div class="opt"><input type="radio" name="q17" id="q17c"><label for="q17c">Chlorine</label></div><div class="opt"><input type="radio" name="q17" id="q17d"><label for="q17d">Carbon dioxide</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>What is it called when a solid changes directly into a gas?</h2><div class="opts"><div class="opt"><input type="radio" name="q18" id="q18a"><label for="q18a">Evaporation</label></div><div class="opt"><input type="radio" name="q18" id="q18b"><label for="q18b">Condensation</label></div><div class="opt"><input type="radio" name="q18" id="q18c"><label for="q18c">Deposition</label></div><div class="opt"><input class=ok type="radio" name="q18" id="q18d"><label for="q18d">Sublimation</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>What is the charge on the calcium ion in CaCl₂?</h2><div class="opts"><div class="opt"><input type="radio" name="q19" id="q19a"><label for="q19a">1+</label></div><div class="opt"><input type="radio" name="q19" id="q19b"><label for="q19b">1−</label></div><div class="opt"><input class=ok type="radio" name="q19" id="q19c"><label for="q19c">2+</label></div><div class="opt"><input type="radio" name="q19" id="q19d"><label for="q19d">2−</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>Which metal is liquid at room temperature?</h2><div class="opts"><div class="opt"><input type="radio" name="q20" id="q20a"><label for="q20a">Zinc</label></div><div class="opt"><input class=ok type="radio" name="q20" id="q20b"><label for="q20b">Mercury</label></div><div class="opt"><input type="radio" name="q20" id="q20c"><label for="q20c">Lead</label></div><div class="opt"><input type="radio" name="q20" id="q20d"><label for="q20d">Tin</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>What is the chemical formula of glucose?</h2><div class="opts"><div class="opt"><input class=ok type="radio" name="q21" id="q21a"><label for="q21a">C₆H₁₂O₆</label></div><div class="opt"><input type="radio" name="q21" id="q21b"><label for="q21b">C₁₂H₂₂O₁₁</label></div><div class="opt"><input type="radio" name="q21" id="q21c"><label for="q21c">C₂H₅OH</label></div><div class="opt"><input type="radio" name="q21" id="q21d"><label for="q21d">CH₃COOH</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>Which law says equal volumes of gases at the same temperature and pressure contain equal numbers of molecules?</h2><div class="opts"><div class="opt"><input type="radio" name="q22" id="q22a"><label for="q22a">Boyle’s law</label></div><div class="opt"><input type="radio" name="q22" id="q22b"><label for="q22b">Charles’s law</label></div><div class="opt"><input type="radio" name="q22" id="q22c"><label for="q22c">Dalton’s law</label></div><div class="opt"><input class=ok type="radio" name="q22" id="q22d"><label for="q22d">Avogadro’s law</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>What colour does blue litmus paper turn in acid?</h2><div class="opts"><div class="opt"><input type="radio" name="q23" id="q23a"><label for="q23a">Blue</label></div><div class="opt"><input type="radio" name="q23" id="q23b"><label for="q23b">Green</label></div><div class="opt"><input class=ok type="radio" name="q23" id="q23c"><label for="q23c">Red</label></div><div class="opt"><input type="radio" name="q23" id="q23d"><label for="q23d">Yellow</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>How many electrons can the first electron shell hold?</h2><div class="opts"><div class="opt"><input type="radio" name="q24" id="q24a"><label for="q24a">4</label></div><div class="opt"><input class=ok type="radio" name="q24" id="q24b"><label for="q24b">2</label></div><div class="opt"><input type="radio" name="q24" id="q24c"><label for="q24c">8</label></div><div class="opt"><input type="radio" name="q24" id="q24d"><label for="q24d">18</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>What is the main component of natural gas?</h2><div class="opts"><div class="opt"><input class=ok type="radio" name="q25" id="q25a"><label for="q25a">Methane</label></div><div class="opt"><input type="radio" name="q25" id="q25b"><label for="q25b">Propane</label></div><div class="opt"><input type="radio" name="q25" id="q25c"><label for="q25c">Butane</label></div><div class="opt"><input type="radio" name="q25" id="q25d"><label for="q25d">Ethanol</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>Which type of reaction releases heat to its surroundings?</h2><div class="opts"><div class="opt"><input type="radio" name="q26" id="q26a"><label for="q26a">Endothermic</label></div><div class="opt"><input type="radio" name="q26" id="q26b"><label for="q26b">Reversible</label></div><div class="opt"><input type="radio" name="q26" id="q26c"><label for="q26c">Catalytic</label></div><div class="opt"><input class=ok type="radio" name="q26" id="q26d"><label for="q26d">Exothermic</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>What is the atomic number of oxygen?</h2><div class="opts"><div class="opt"><input type="radio" name="q27" id="q27a"><label for="q27a">6</label></div><div class="opt"><input type="radio" name="q27" id="q27b"><label for="q27b">16</label></div><div class="opt"><input class=ok type="radio" name="q27" id="q27c"><label for="q27c">8</label></div><div class="opt"><input type="radio" name="q27" id="q27d"><label for="q27d">10</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>Which compound is commonly known as baking soda?</h2><div class="opts"><div class="opt"><input type="radio" name="q28" id="q28a"><label for="q28a">Sodium carbonate</label></div><div class="opt"><input class=ok type="radio" name="q28" id="q28b"><label for="q28b">Sodium bicarbonate</label></div><div class="opt"><input type="radio" name="q28" id="q28c"><label for="q28c">Sodium hydroxide</label></div><div class="opt"><input type="radio" name="q28" id="q28d"><label for="q28d">Calcium carbonate</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>What is splitting water into hydrogen and oxygen using electricity called?</h2><div class="opts"><div class="opt"><input class=ok type="radio" name="q29" id="q29a"><label for="q29a">Electrolysis</label></div><div class="opt"><input type="radio" name="q29" id="q29b"><label for="q29b">Electroplating</label></div><div class="opt"><input type="radio" name="q29" id="q29c"><label for="q29c">Distillation</label></div><div class="opt"><input type="radio" name="q29" id="q29d"><label for="q29d">Filtration</label></div></div><p class="skip">Not answered</p></fieldset>
+<fieldset class="q" style="border:1px solid var(--line)"><h2>Which element is the lightest?</h2><div class="opts"><div class="opt"><input type="radio" name="q30" id="q30a"><label for="q30a">Helium</label></div><div class="opt"><input type="radio" name="q30" id="q30b"><label for="q30b">Lithium</label></div><div class="opt"><input type="radio" name="q30" id="q30c"><label for="q30c">Carbon</label></div><div class="opt"><input class=ok type="radio" name="q30" id="q30d"><label for="q30d">Hydrogen</label></div></div><p class="skip">Not answered</p></fieldset>
+
+    <input type="checkbox" id="submit" aria-label="Check my score">
+
+    <section class="results" id="results" aria-live="polite">
+      <h2>Your score</h2>
+      <div class="score"></div>
+      <p class="m m-perfect">Perfect score. Every answer was correct.</p>
+      <p class="m m-mid">Correct answers are in green. Wrong picks are in red.</p>
+      <p class="m m-zero">No correct answers this time. Start over and try again.</p>
+    </section>
+
+    <div class="bar">
+      <span class="prog"></span><span class="fs"></span>
+      <label class="btn go" for="submit">Check my score</label>
+      <a class="btn view" href="#results">See results</a>
+      <button class="btn alt end" type="reset">Start over</button>
+    </div>
+  </form>
+</main>
+</body>
+</html>
